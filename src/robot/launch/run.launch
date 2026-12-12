@@ -1,0 +1,4 @@
+<launch>
+  <node pkg="robot" type="talker.py" name="pub"/>
+  <node pkg="robot" type="listener.py" name="sub" output="screen"/>
+</launch>

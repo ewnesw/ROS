@@ -1,0 +1,8 @@
+prefix=/home/ewnesw/catkin_ws_3/devel
+
+Name: plywood_mazes
+Description: Description of plywood_mazes
+Version: 0.0.0
+Cflags: 
+Libs: -L${prefix}/lib 
+Requires: 

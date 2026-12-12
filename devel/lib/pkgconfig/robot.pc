@@ -1,0 +1,8 @@
+prefix=/home/ewnesw/catkin_ws_3/devel
+
+Name: robot
+Description: Description of robot
+Version: 0.0.0
+Cflags: -I/home/ewnesw/catkin_ws_3/devel/include
+Libs: -L${prefix}/lib 
+Requires: roscpp rospy std_msgs sensor_msgs message_runtime
