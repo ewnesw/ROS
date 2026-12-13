@@ -35,6 +35,7 @@
 
 ## Simple talker demo that listens to std_msgs/Strings published 
 ## to the 'chatter' topic
+import math
 
 import rospy
 from std_msgs.msg import String
@@ -42,50 +43,72 @@ from std_msgs.msg import Int32
 from geometry_msgs.msg import Twist
 from sensor_msgs.msg import LaserScan
 from nav_msgs.msg import Odometry
+from tf.transformations import euler_from_quaternion  # not gonna use https://docs.ros.org/en/foxy/Tutorials/Intermediate/Tf2/Quaternion-Fundamentals.html 
 
-pose_state = None 
+pose_state = Odometry() 
+robot_rotating = 0 
+f_counter = 0 
+msg=Twist()
 
 def laser_callback(data):
-    #rospy.loginfo(data.ranges[0:44])
-    #rospy.loginfo(data.ranges[314:359])
-    scan_state = data.ranges
+    rospy.loginfo(data.ranges[0:14])
+    rospy.loginfo(data.ranges[344:359])
         
-    if len(scan_state) != 0:
-        obstacle_distance = min(   # https://github.com/ROBOTIS-GIT/turtlebot3/blob/main/turtlebot3_example/turtlebot3_example/turtlebot3_obstacle_detection/turtlebot3_obstacle_detection.py
-                min(scan_state[314:359]),
-                min(scan_state[0:44])
-        )
+    obstacle_distance = min(   # https://github.com/ROBOTIS-GIT/turtlebot3/blob/main/turtlebot3_example/turtlebot3_example/turtlebot3_obstacle_detection/turtlebot3_obstacle_detection.py
+            min(data.ranges[314:359]),
+            min(data.ranges[0:44])
+    )
+    print(obstacle_distance)
 
-        msg = Twist()
-
-        if obstacle_distance <= 0.4: # since there is too much disparity in the result coming from simulation env / virtual machine etc... need to proper define a amrge of error like in the example, but miuch greater in our case
+    global msg 
+    global robot_rotating
+    if not robot_rotating:
+        if obstacle_distance >= 0.4 : # since there is too much disparity in the result coming from simulation env / virtual machine etc... need to proper define a amrge of error like in the example, but miuch greater in our case
             # we could eventually make a small error correction algorithme based on the mean of n last values for example
-            msg.linear.x = 0.0
-            rospy.loginfo("slowing down")
-        else :
             msg.linear.x = 0.1
             rospy.loginfo("vroum")
-        rospy.Publisher('/cmd_vel', Twist, queue_size=1).publish(msg)
-    else:
-        rospy.loginfo("no data")
+        else :
+            msg.linear.x = 0.0
+            rospy.loginfo("slowing down")
+    rospy.Publisher('/cmd_vel', Twist, queue_size=1).publish(msg)
 
 def cmd_vel_callback(data):
     rospy.loginfo(data)
 
 def pose_callback(data):
     global pose_state
+    global f_counter
+    global robot_rotating
+    global msg
     #rospy.loginfo(data)
     #rospy.loginfo(pose_state)
-    if pose_state != None:
-        x = round(((pose_state.pose.pose.position.x**2)-(data.pose.pose.position.x**2)),3)
-        y = round(((pose_state.pose.pose.position.y**2)-(data.pose.pose.position.y**2)),3)
-        if  x < 0.001 and  y < 0.001:
-            rospy.loginfo("robot not moving")
-        else:
-            rospy.loginfo("robot moving")
-        pose_state = data
-    else :
-        pose_state = data
+
+    if robot_rotating:
+        z_prev_euler = euler_from_quaternion([data.pose.pose.orientation.x,data.pose.pose.orientation.y,data.pose.pose.orientation.z,data.pose.pose.orientation.w])
+        z_euler = euler_from_quaternion([pose_state.pose.pose.orientation.x,pose_state.pose.pose.orientation.y,pose_state.pose.pose.orientation.z,pose_state.pose.pose.orientation.w])
+        z = round(math.degrees(z_euler[2])-math.degrees(z_prev_euler[2]),3)
+        print(z,math.degrees(z_prev_euler[2]),math.degrees(z_euler[2]))
+        rospy.loginfo(z)
+        if z > 30 or z < -30:   # can't place just Quaternion object beacuse : https://github.com/ros/geometry/blob/noetic-devel/tf/src/tf/transformations.py#L1174
+            rospy.loginfo("finished rotating...")
+            msg.angular.z = 0
+            robot_rotating=0
+        return
+
+    x = round(((pose_state.pose.pose.position.x**2)-(data.pose.pose.position.x**2)),3) #since axes can be negatives using square 2 to put them on positive axis 
+    y = round(((pose_state.pose.pose.position.y**2)-(data.pose.pose.position.y**2)),3)
+    if  x < 0.001 and  y < 0.001:
+        rospy.loginfo("robot not moving")
+        if f_counter >150: # freq is defined as 30Hz so 1/30 ~= 0.03 so to wait 3s need 90cycles rostopic hz /odom
+            rospy.loginfo("reached waiting point, rotating...")
+            robot_rotating = 1
+            msg.angular.z = 0.1
+        else : 
+            f_counter+=1
+    else:
+        rospy.loginfo("robot moving")
+        f_counter = 0  # this reset is just to "hack" the init of the simulation since there is 25Hz of diff between /odom and /scan
+    pose_state = data
 
 def listener():
 
@@ -98,7 +121,6 @@ def listener():
     s = rospy.Subscriber('scan', LaserScan, laser_callback)
     c = rospy.Subscriber('cmd_vel', Twist, cmd_vel_callback)
     p = rospy.Subscriber('odom', Odometry, pose_callback)
-
 
     # spin() simply keeps python from exiting until this node is stopped
     rospy.spin()
