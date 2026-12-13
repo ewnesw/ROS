@@ -44,6 +44,9 @@ from geometry_msgs.msg import Twist
 from sensor_msgs.msg import LaserScan
 from nav_msgs.msg import Odometry
 from tf.transformations import euler_from_quaternion  # not gonna use https://docs.ros.org/en/foxy/Tutorials/Intermediate/Tf2/Quaternion-Fundamentals.html 
+from sensor_msgs.msg import Image
+from cv_bridge import CvBridge
+import cv2
 
 pose_state = Odometry() 
 robot_rotating = 0 
@@ -89,7 +92,7 @@ def pose_callback(data):
         z = round(math.degrees(z_euler[2])-math.degrees(z_prev_euler[2]),3)
         print(z,math.degrees(z_prev_euler[2]),math.degrees(z_euler[2]))
         rospy.loginfo(z)
-        if z > 30 or z < -30:   # can't place just Quaternion object beacuse : https://github.com/ros/geometry/blob/noetic-devel/tf/src/tf/transformations.py#L1174
+        if z > 15 or z < -15:   # can't place just Quaternion object beacuse : https://github.com/ros/geometry/blob/noetic-devel/tf/src/tf/transformations.py#L1174
             rospy.loginfo("finished rotating...")
             msg.angular.z = 0
             robot_rotating=0
@@ -99,7 +102,7 @@ def pose_callback(data):
     y = round(((pose_state.pose.pose.position.y**2)-(data.pose.pose.position.y**2)),3)
     if  x < 0.001 and  y < 0.001:
         rospy.loginfo("robot not moving")
-        if f_counter >150: # freq is defined as 30Hz so 1/30 ~= 0.03 so to wait 3s need 90cycles rostopic hz /odom
+        if f_counter >90: # freq is defined as 30Hz so 1/30 ~= 0.03 so to wait 3s need 90cycles rostopic hz /odom
             rospy.loginfo("reached waiting point, rotating...")
             robot_rotating = 1
             msg.angular.z = 0.1

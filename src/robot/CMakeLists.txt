@@ -13,6 +13,7 @@ find_package(catkin REQUIRED COMPONENTS
   std_msgs
   sensor_msgs
   message_generation
+  cv_bridge
 )
 
 ## System dependencies are found with CMake's conventions
@@ -105,7 +106,7 @@ generate_messages(
 catkin_package(
 #  INCLUDE_DIRS include
 #  LIBRARIES robot
-CATKIN_DEPENDS roscpp rospy std_msgs sensor_msgs message_runtime
+CATKIN_DEPENDS roscpp rospy std_msgs sensor_msgs message_runtime cv_bridge 
 #  DEPENDS system_lib
 )
 
@@ -159,7 +160,7 @@ include_directories(
 
 ## Mark executable scripts (Python etc.) for installation
 ## in contrast to setup.py, you can choose the destination
-catkin_install_python(PROGRAMS scripts/talker.py scripts/listener.py scripts/magouille.py scripts/laser.py
+catkin_install_python(PROGRAMS scripts/talker.py scripts/listener.py scripts/magouille.py scripts/laser.py scripts/camera.py
    DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
  )
 

@@ -1,2 +1,4 @@
 *.*.swp
 *.*.swi
+build/
+devel/
